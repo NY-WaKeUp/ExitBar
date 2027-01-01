@@ -1,8 +1,17 @@
 import AppKit
 import SwiftUI
 
+enum CheckInterval: Int, CaseIterable {
+    case halfMinute = 30, minute = 60, twoMinutes = 120, fiveMinutes = 300
+
+    var title: String { rawValue < 60 ? "\(rawValue) 秒" : "\(rawValue / 60) 分钟" }
+}
+
 @MainActor
 final class Monitor: ObservableObject {
+    @Published var interval: CheckInterval {
+        didSet { defaults.set(interval.rawValue, forKey: "checkSeconds") }
+    }
     @Published var exit: Exit?
     @Published var line: Line = .unknown
     @Published var busy: Bool = false
@@ -13,11 +22,16 @@ final class Monitor: ObservableObject {
     var changed: () -> Void = {}
     private var baseline: Evidence?
     private var deadline: Date = .distantPast
-    private var next: Date = .distantPast
+    private var transitionCheck: Date?
+    var next: Date {
+        if let transitionCheck: Date = transitionCheck { return transitionCheck }
+        guard let stamp: Date = stamp else { return .distantPast }
+        return stamp.addingTimeInterval(failed ? 60 : TimeInterval(interval.rawValue))
+    }
     private var generation: Int = 0
     private var currentTask: Task<Void, Never>?
-    private let defaults: UserDefaults = .standard
-    @Published var reference: String? = UserDefaults.standard.string(forKey: "referenceIP") {
+    private let defaults: UserDefaults
+    @Published var reference: String? {
         didSet {
             defaults.set(reference, forKey: "referenceIP")
             changed()
@@ -26,8 +40,10 @@ final class Monitor: ObservableObject {
     private var usb: String? = Settings.usbDevice()
     private var nextLookup: Date = .distantPast
 
-    init() {
-        let d: UserDefaults = .standard
+    init(defaults d: UserDefaults = .standard) {
+        defaults = d
+        interval = CheckInterval(rawValue: d.integer(forKey: "checkSeconds")) ?? .minute
+        reference = d.string(forKey: "referenceIP")
         meter = Meter(
             day: d.string(forKey: "day") ?? dayKey(Date()),
             today: (d.object(forKey: "today") as? NSNumber)?.uint64Value ?? 0,
@@ -80,7 +96,7 @@ final class Monitor: ObservableObject {
             busy = false
             baseline = nil
             line = .unknown
-            next = now.addingTimeInterval(20)
+            transitionCheck = now.addingTimeInterval(20)
             changed()
         }
         if let old: Evidence = baseline {
@@ -104,23 +120,28 @@ final class Monitor: ObservableObject {
         generation += 1
         let token: Int = generation
         let before: Evidence? = Evidence.read()
-        baseline = nil
+        transitionCheck = nil
         changed()
         currentTask = Task {
             do {
                 let result: Exit = try await Exit.probe()
                 guard token == generation else { return }
-                if result != exit || before == nil { line = .unknown }
+                // Fast checks can overlap a pending FlClash statistics flush.
+                if result != exit || before == nil {
+                    line = .unknown
+                    baseline = nil
+                }
                 exit = result
-                baseline = before
-                deadline = Date().addingTimeInterval(95)
-                next = Date().addingTimeInterval(300)
+                if baseline == nil {
+                    baseline = before
+                    deadline = Date().addingTimeInterval(95)
+                }
             } catch {
                 guard token == generation else { return }
                 failed = true
                 exit = nil
                 line = .unknown
-                next = Date().addingTimeInterval(60)
+                baseline = nil
             }
             stamp = Date()
             busy = false

@@ -33,7 +33,22 @@ let address: Exit = Exit(Data("ip=2001:db8:42::7\nloc=JP".utf8))!
 print("PASS: parsing, byte deltas, reconnect, rollover, route changes")
 let app: NSApplication = NSApplication.shared
 app.setActivationPolicy(.prohibited)
-let monitor: Monitor = Monitor()
+let preferences: UserDefaults = UserDefaults(suiteName: "ExitBarTest." + UUID().uuidString)!
+let monitor: Monitor = Monitor(defaults: preferences)
+let start: Date = Date(timeIntervalSinceReferenceDate: 1_000)
+assert(monitor.interval == .minute && monitor.next == .distantPast)
+monitor.stamp = start
+assert(monitor.next == start.addingTimeInterval(60))
+for interval: CheckInterval in CheckInterval.allCases {
+    monitor.interval = interval
+    assert(monitor.next == start.addingTimeInterval(TimeInterval(interval.rawValue)))
+    assert(Monitor(defaults: preferences).interval == interval)
+}
+monitor.failed = true
+assert(monitor.next == start.addingTimeInterval(60))
+monitor.failed = false
+monitor.interval = .minute
+print("PASS: default, interval changes, persistence and retry")
 assert(monitor.menuBarTitle == "IP …")
 monitor.failed = true
 assert(monitor.menuBarTitle == "IP !")

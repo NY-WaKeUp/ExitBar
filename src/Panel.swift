@@ -55,6 +55,15 @@ struct Panel: View {
                     state.reference = state.reference == nil ? state.exit?.ip : nil
                 }.disabled(state.exit == nil && state.reference == nil).controlSize(.small)
             }.help(state.reference ?? "设置后，检测到不同的出口地址时显示红色。")
+            HStack {
+                Label("IP 检测间隔", systemImage: "timer").foregroundStyle(.secondary)
+                Spacer()
+                Picker("IP 检测间隔", selection: $state.interval) {
+                    ForEach(CheckInterval.allCases, id: \.self) { (interval: CheckInterval) in
+                        Text(interval.title).tag(interval)
+                    }
+                }.labelsHidden().pickerStyle(.menu).fixedSize()
+            }.help("间隔越短，网络请求越多。检测失败时约 1 分钟后重试。")
             if Settings.tracksRoutes {
                 HStack {
                     Label("AI 线路", systemImage: "arrow.triangle.branch").foregroundStyle(.secondary)

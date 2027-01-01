@@ -2,6 +2,8 @@
 
 Check the IP address that ChatGPT sees, pin a reference IP, and track iPhone USB traffic from your Mac menu bar.
 
+ExitBar checks once a minute by default. Choose 30 seconds, 1 minute, 2 minutes or 5 minutes in the menu.
+
 当浏览器、终端和不同网站走不同代理时，通用查 IP 工具看到的地址可能与 ChatGPT 看到的地址不同。ExitBar 直接向 ChatGPT 的检测地址发起请求，在菜单栏显示地区代码和完整的 IPv4 或 IPv6 地址。
 
 [工具合集](https://github.com/NY-WaKeUp/macOS-MenuBar-Tools) · [SoundStrip 音乐频谱](https://github.com/NY-WaKeUp/SoundStrip) · [MIT](LICENSE)
@@ -27,7 +29,9 @@ open build/ExitBar.app
 2. 确认当前线路正确后，点击「设为基准 IP」。以后每次检测都会对比地址。出口变化或检测失败时，状态点变红。想换基准时先清除，再重新设定。
 3. 连接 iPhone USB 个人热点后，面板显示今天和本月的上传、下载合计。只累计应用运行期间的接口增量，包含该接口上的其他流量。运营商账单以运营商计量为准。
 
-默认约每 5 分钟检测一次，失败后约 1 分钟重试。可以手动刷新。IPv4 和 IPv6 是不同地址，切换地址族也会触发变化提示。菜单栏空间不足时，长 IPv6 地址可能被 macOS 隐藏。
+在「IP 检测间隔」中选择 30 秒、1 分钟（默认）、2 分钟或 5 分钟。设置会保存在本机。间隔从上次检测完成时算起，实际时间受定时器和网络延迟影响。间隔越短，请求越多。失败后约 1 分钟重试，也可以手动刷新。
+
+IPv4 和 IPv6 是不同地址，切换地址族也会触发变化提示。菜单栏空间不足时，长 IPv6 地址可能被 macOS 隐藏。
 
 ## 分流与隐私
 
@@ -49,4 +53,4 @@ open build/ExitBar.app
 
 ## 验证
 
-在有图形桌面的 Mac 上运行 `./test.sh`，检查地址解析、基准对比、线路匹配、流量累计、重连和跨月重置，并生成 `build/preview.png`。测试使用示例数据，不向 ChatGPT 发出请求。
+在有图形桌面的 Mac 上运行 `./test.sh`，检查检测间隔、设置保存、失败重试、地址解析、基准对比、线路匹配、流量累计、重连和跨月重置，并生成 `build/preview.png`。测试使用示例数据，不向 ChatGPT 发出请求。
